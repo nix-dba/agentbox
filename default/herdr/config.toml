@@ -20,3 +20,10 @@ type = "popup"
 command = 'bash "$HOME/.herdr-agent-tab.sh" --pick'
 width = "40%"
 height = "40%"
+
+# Fork the focused claude/codex/pi session into a split, workspace or worktree.
+[[keys.command]]
+key = "prefix+shift+f"
+type = "plugin_action"
+command = "mackt.session-fork.fork"
+description = "fork agent session to..."

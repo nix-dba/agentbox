@@ -70,6 +70,12 @@ if [ ! -S "$socket" ]; then
   exit 1
 fi
 
+# Plugins are registered per server; the config dir is fresh every session.
+if [ -n "${HERDR_SESSION_FORK_DIR:-}" ]; then
+  herdr plugin link "$HERDR_SESSION_FORK_DIR" >/dev/null ||
+    echo "Warning: could not load the herdr session-fork plugin." >&2
+fi
+
 resp=$(herdr workspace create --cwd "$PWD" --no-focus)
 root_pane=$(printf '%s' "$resp" | jq -r '.result.root_pane.pane_id // empty')
 if [ -z "$root_pane" ]; then

@@ -13,6 +13,11 @@
       url = "github:diegosouzapw/OmniRoute/v3.8.51";
       flake = false;
     };
+    # Herdr plugin, pinned to a reviewed commit (bump the rev by hand).
+    herdr-session-fork = {
+      url = "github:mackt/herdr-session-fork/60aa5c372c5e611511abea4d66b62ca7a58be1aa";
+      flake = false;
+    };
   };
 
   outputs =
@@ -21,6 +26,7 @@
       nixpkgs,
       llm-agents,
       omniroute-src,
+      herdr-session-fork,
     }:
     let
       system = "x86_64-linux";
@@ -130,6 +136,57 @@
           '';
         };
 
+      # Herdr's own agent integrations, which report each agent's session id to
+      # the herdr server (session-fork needs it). Generated from the packaged
+      # herdr so they match its version, and rewritten into read-only system
+      # config so nothing is installed into the host's agent config dirs:
+      #   claude/managed-settings.json -> /etc/claude-code/
+      #   codex/requirements.toml      -> /etc/codex/
+      #   pi/herdr-agent-state.ts      -> loaded with `pi -e` (default/pi)
+      herdrIntegrations =
+        pkgs.runCommand "herdr-integrations"
+          {
+            nativeBuildInputs = [
+              agents.herdr
+              pkgs.jq
+            ];
+          }
+          ''
+            export HOME="$TMPDIR/home"
+            mkdir -p "$HOME"/{.claude,.codex,.pi/agent} "$out"/{claude,codex,pi}
+            for agent in claude codex pi; do
+              herdr integration install "$agent"
+            done
+
+            cp "$HOME/.claude/hooks/herdr-agent-state.sh" "$out/claude/"
+            cp "$HOME/.codex/herdr-agent-state.sh" "$out/codex/"
+            cp "$HOME/.pi/agent/extensions/herdr-agent-state.ts" "$out/pi/"
+
+            sed "s|$HOME/.claude/hooks/|$out/claude/|g" "$HOME/.claude/settings.json" \
+              | jq '{hooks}' > "$out/claude/managed-settings.json"
+
+            # Codex trusts hooks from requirements.toml without a review prompt.
+            # JSON strings and numbers are valid TOML values.
+            {
+              printf '[features]\nhooks = true\n\n[hooks]\nmanaged_dir = "%s"\n' "$out/codex"
+              sed "s|$HOME/.codex/|$out/codex/|g" "$HOME/.codex/hooks.json" | jq -r '
+                .hooks | to_entries[] | .key as $event | .value[]
+                | "\n[[hooks.\($event)]]",
+                  (if .matcher then "matcher = \(.matcher | @json)" else empty end),
+                  (.hooks[]
+                    | "\n[[hooks.\($event).hooks]]",
+                      (to_entries[] | "\(.key) = \(.value | @json)"))'
+            } > "$out/codex/requirements.toml"
+
+            # Fail the build if herdr changes its layout or hook paths.
+            grep -q "$out/claude/herdr-agent-state.sh" "$out/claude/managed-settings.json"
+            grep -q "$out/codex/herdr-agent-state.sh" "$out/codex/requirements.toml"
+            if grep -rq "$HOME" "$out"; then
+              echo "ERROR: build-time HOME leaked into the herdr integrations" >&2
+              exit 1
+            fi
+          '';
+
       makeSandbox =
         {
           name,
@@ -147,6 +204,9 @@
             export HERDR_CONFIG="${./default/herdr/config.toml}"
             export HERDR_LAUNCHER="${./default/herdr/herdr-launch.sh}"
             export HERDR_AGENT_TAB="${./default/herdr/agent-tab.sh}"
+            export HERDR_SESSION_FORK_DIR="${herdr-session-fork}"
+            export HERDR_INTEGRATIONS_DIR="${herdrIntegrations}"
+            export PI_LAUNCHER="${./default/pi/pi-herdr.sh}"
             export CLAUDE_STATUSLINE="${./default/claude/statusline.sh}"
             export CLAUDE_ACCOUNT_LAUNCHER="${./default/claude/claude-account.sh}"
             export TUICR_CONFIG="${./default/tuicr/config.toml}"

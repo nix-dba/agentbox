@@ -50,6 +50,23 @@
         "type": "github"
       }
     },
+    "herdr-session-fork": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1790230257,
+        "narHash": "sha256-bPCetF6pnPuFbuNpCixNGM/WDzkF/di4pNC/L3uUIFU=",
+        "owner": "mackt",
+        "repo": "herdr-session-fork",
+        "rev": "60aa5c372c5e611511abea4d66b62ca7a58be1aa",
+        "type": "github"
+      },
+      "original": {
+        "owner": "mackt",
+        "repo": "herdr-session-fork",
+        "rev": "60aa5c372c5e611511abea4d66b62ca7a58be1aa",
+        "type": "github"
+      }
+    },
     "llm-agents": {
       "inputs": {
         "bun2nix": "bun2nix",
@@ -122,6 +139,7 @@
     },
     "root": {
       "inputs": {
+        "herdr-session-fork": "herdr-session-fork",
         "llm-agents": "llm-agents",
         "nixpkgs": "nixpkgs_2",
         "omniroute-src": "omniroute-src"

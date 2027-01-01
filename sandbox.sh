@@ -880,6 +880,18 @@ if [ -f "$_claude_launcher" ]; then
   done
 fi
 
+# Herdr agent integrations (session ids for the session-fork plugin), injected
+# as read-only system config so the host's ~/.claude, ~/.codex and ~/.pi stay
+# untouched. Only available when run through the flake.
+HERDR_INTEGRATION_ARGS=()
+if [ -n "${HERDR_INTEGRATIONS_DIR:-}" ] && [ -d "$HERDR_INTEGRATIONS_DIR" ]; then
+  HERDR_INTEGRATION_ARGS=(
+    --ro-bind "$HERDR_INTEGRATIONS_DIR/claude/managed-settings.json" /etc/claude-code/managed-settings.json
+    --ro-bind "$HERDR_INTEGRATIONS_DIR/codex/requirements.toml" /etc/codex/requirements.toml
+    --ro-bind "${PI_LAUNCHER:-$SCRIPT_DIR/default/pi/pi-herdr.sh}" "$HOST_PROXY_SANDBOX_DIR/bin/pi"
+  )
+fi
+
 # Per-session sandbox details, appended after the static sandbox prompt so the
 # agent knows what this particular sandbox exposes.
 SESSION_INFO_TMP=$(mktemp)
@@ -1168,6 +1180,7 @@ BWRAP_ARGS=(
   "${GIT_CRED_ARGS[@]}"
   "${OPEN_URL_ARGS[@]}"
   "${CLAUDE_ACCOUNT_BIN_ARGS[@]}"
+  "${HERDR_INTEGRATION_ARGS[@]}"
   --setenv PATH "$HOST_PROXY_SANDBOX_DIR/bin:$PATH"
   "${PODMAN_ARGS[@]}"
   "${RO_BINDS[@]}"

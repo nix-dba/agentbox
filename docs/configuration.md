@@ -70,17 +70,39 @@ directory, auto-launches the selected harness (`AGENTBOX_AGENT`: `opencode2`, `c
 `codex`, `pi`; `shell` launches nothing) in its root pane,
 then attaches the client.
 `config.toml` disables onboarding and background update checks, and sets the
-default shell to `bash`. It also binds two custom keys:
+default shell to `bash`. It also binds three custom keys:
 
 | Key | Action |
 |-----|--------|
 | `prefix+a` (`ctrl+b a`) | New tab running the harness chosen at sandbox start (`AGENTBOX_AGENT`) |
 | `prefix+shift+a` (`ctrl+b A`) | Popup fzf menu, then a new tab running the picked harness (`shell` = plain bash) |
+| `prefix+shift+f` (`ctrl+b F`) | Fork the focused Claude Code, Codex or pi session (see below) |
 
 The normal new-tab key (`prefix+c`) still opens a plain shell. The config is
 bundled: `sandbox.sh` copies it into a per-session temp dir, so the host
 `~/.config/herdr` is never used and changes made inside the sandbox are
 discarded on exit.
+
+### Session forking
+
+The [herdr-session-fork](https://github.com/mackt/herdr-session-fork) plugin is
+pinned as a flake input and linked by the launcher on every start.
+`prefix+shift+f` opens an fzf popup to choose where the fork goes: a split next
+to the pane, an open workspace, or a git worktree. The original session is left
+untouched. opencode2 sessions are not supported.
+
+- Herdr learns session ids through its agent integrations. The flake generates
+  them from the packaged herdr and the sandbox injects them read-only
+  (`/etc/claude-code/managed-settings.json`, `/etc/codex/requirements.toml`, and
+  a `pi` wrapper, `default/pi/pi-herdr.sh`, that loads the extension), so nothing
+  is written to the host's `~/.claude`, `~/.codex` or `~/.pi`.
+- **New worktrees are ephemeral.** Herdr creates them in `~/.herdr/worktrees`,
+  which is discarded on exit. Commits survive in the repository, uncommitted
+  changes do not. Run `git worktree prune` to clear the stale entries.
+- A forked Claude Code session uses the account chosen at sandbox start, even
+  when the original pane was started with `claude-NAME`.
+- To update the plugin, review the new commit, change the rev in `flake.nix` and
+  run `nix flake lock`.
 
 ## tuicr Config
 
@@ -108,6 +130,7 @@ Flake inputs:
 - `nixpkgs` (nixpkgs-unstable)
 - `llm-agents.nix` (provides opencode2, tuicr, herdr, claude-code, codex, pi, multica packages)
 - `omniroute-src` (pinned `diegosouzapw/OmniRoute` checkout, source for the v2 plugin)
+- `herdr-session-fork` (pinned `mackt/herdr-session-fork` commit, Herdr plugin)
 
 Extra substituter: `https://cache.numtide.com`
 

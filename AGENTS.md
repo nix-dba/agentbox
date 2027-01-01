@@ -15,6 +15,7 @@ default/                   # base config — always included, no optional featur
 ├── command/               # commit.md, docs.md, tuicr.md
 ├── claude/                # statusline.sh (deployed to ~/.claude)
 ├── herdr/                 # config.toml, herdr-launch.sh
+├── pi/                    # pi-herdr.sh (pi wrapper loading the herdr extension)
 └── tuicr/                 # config.toml
 
 podman/                    # --with-podman (nested rootless podman)
